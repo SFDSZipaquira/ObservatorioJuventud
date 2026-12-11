@@ -448,7 +448,7 @@
 <footer>
   <div class="franjas"><i></i><i></i><i></i></div>
   <div class="wrap creditos">
-    Realizado por Julieth Andrea Rivera · vr. 6 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
+    Realizado por Julieth Andrea Rivera · vr. 7 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
     <br><button class="pie-adm" id="btnAdm">🔒 Administración</button>
   </div>
 </footer>
@@ -644,6 +644,7 @@ function grafica(id, config){
   if (graficas[id]) { graficas[id].data = config.data; graficas[id].options = config.options; graficas[id].update(); }
   else graficas[id] = new Chart($(id), config);
 }
+let CENTRO = null;   // total de atenciones filtradas que se muestra en el centro de las donas
 function dona(id, etiquetas, valores, colores){
   const total = valores.reduce((a,b)=>a+b,0);
   const datos = modo==='p' ? valores.map(v=>pct(v,total)) : valores;
@@ -651,13 +652,20 @@ function dona(id, etiquetas, valores, colores){
     data:{labels:etiquetas, datasets:[{data:datos, backgroundColor:colores, borderColor:'#fff', borderWidth:3, hoverOffset:8}]},
     options:{maintainAspectRatio:false, cutout:'62%', plugins:{legend:{position:'bottom'},
       tooltip:{callbacks:{label:c=>` ${c.label}: ${modo==='p'?c.raw.toFixed(1)+'%':fmt(c.raw)+' ('+pct(c.raw,total).toFixed(1)+'%)'}`}}}},
-    plugins:[centro(total)]});
+    plugins:[centro()]});
 }
-const centro = total => ({id:'centro', afterDraw(ch){
+const centro = () => ({id:'centro', afterDraw(ch){
   const {ctx, chartArea:a} = ch; if(!a) return; ctx.save();
   const x=(a.left+a.right)/2, y=(a.top+a.bottom)/2;
-  ctx.textAlign='center'; ctx.fillStyle=C.azulN; ctx.font="800 20px Poppins"; ctx.fillText(fmt(total), x, y+2);
-  ctx.fillStyle=C.suave; ctx.font="500 11px Poppins"; ctx.fillText('atenciones', x, y+18); ctx.restore();}});
+  ctx.textAlign='center';
+  if (CENTRO === null) {
+    ctx.fillStyle=C.suave; ctx.font="500 11px Poppins";
+    ctx.fillText('Usa los filtros', x, y-2); ctx.fillText('para ver el total', x, y+13);
+  } else {
+    ctx.fillStyle=C.azulN; ctx.font="800 20px Poppins"; ctx.fillText(fmt(CENTRO), x, y+2);
+    ctx.fillStyle=C.suave; ctx.font="500 11px Poppins"; ctx.fillText('atenciones filtradas', x, y+18);
+  }
+  ctx.restore();}});
 
 function barras(id, etiquetas, valores, colores, horizontal, alClic){
   const total = valores.reduce((a,b)=>a+b,0);
@@ -672,6 +680,7 @@ function barras(id, etiquetas, valores, colores, horizontal, alClic){
 
 function pintarGraficas(rows){
   const total = suma(rows,'total');
+  CENTRO = Object.values(filtro).some(Boolean) ? total : null;
   dona('gSexo', ['Hombres','Mujeres','No binarios'], ['hombres','mujeres','nobinarios'].map(k=>suma(rows,k)), [C.azul, C.coral, C.verde]);
   barras('gEdad', ['14 a 17','18 a 20','21 a 24','25 a 28'], ['e14_17','e18_20','e21_24','e25_28'].map(k=>suma(rows,k)), [C.coral,C.naranja,C.verde,C.azul]);
   dona('gZona', ['Rural','Urbana'], [suma(rows,'rural'), suma(rows,'urbana')], [C.verde, C.azul]);
@@ -778,10 +787,11 @@ function pintarComparar(){
 const porqueMemoria = {}; let porqueCargando = null;
 const porqueClave = () => [comp.a, comp.b, filtro.secretaria, filtro.indicador].join('||');
 function porqueMostrar(r){
-  const partes = String(r.texto).split(/(Qué cambió:|Posibles razones:|Para tener en cuenta:)/i).map(s=>s.trim()).filter(Boolean);
+  const partes = String(r.texto).split(/Para tener en cuenta:/i)[0]
+    .split(/(Qué cambió:|Posibles razones:)/i).map(s=>s.trim()).filter(Boolean);
   let html = '';
   for (let i=0;i<partes.length;i++){
-    if (/^(Qué cambió|Posibles razones|Para tener en cuenta):$/i.test(partes[i])) { html += `<div class="bloque"><b>${esc(partes[i].replace(':',''))}</b>${esc(partes[i+1]||'')}</div>`; i++; }
+    if (/^(Qué cambió|Posibles razones):$/i.test(partes[i])) { html += `<div class="bloque"><b>${esc(partes[i].replace(':',''))}</b>${esc(partes[i+1]||'')}</div>`; i++; }
     else html += `<div class="bloque">${esc(partes[i])}</div>`;
   }
   $('porqueCuerpo').innerHTML = `<div class="porque-res">${html}</div>
