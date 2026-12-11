@@ -18,7 +18,8 @@
     --radio:22px; --sombra:0 10px 30px rgba(20,32,74,.08); --nav-h:64px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth;scroll-padding-top:84px}
+  html{scroll-behavior:smooth;scroll-padding-top:200px}
+  @media (max-width:820px){html{scroll-padding-top:80px}}
   body{font-family:'Poppins',system-ui,sans-serif;background:var(--fondo);color:var(--texto);line-height:1.5;-webkit-font-smoothing:antialiased}
   button,select,input{font-family:inherit}
   .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
@@ -135,6 +136,7 @@
   td{padding:10px;border-bottom:1px solid var(--linea);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   td:nth-child(-n+3){text-align:left;white-space:normal}
   td:nth-child(2){min-width:240px;font-weight:500}
+  td:nth-child(3){min-width:170px}
   tbody tr:nth-child(even){background:#FAFBFE}
   tbody tr:hover{background:#EEF4FF}
   .t-total{font-weight:800;color:var(--azul-osc)}
@@ -149,6 +151,12 @@
   .an h4{font-size:14px;font-weight:700;line-height:1.35}
   .an p{font-size:13.5px;color:#36406A;white-space:pre-line}
   .an p.corto{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+  .analisis.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .an-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .an-col{background:#F8F9FD;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .an-col .pill.pa{background:#FDECEC;color:#B33030}
+  .an-col .pill.pb{background:#EEF4FF;color:var(--azul-osc)}
+  .an-col .vacio-an{font-size:12.5px;color:#9AA1B8;font-style:italic}
   .an .mas{align-self:flex-start;border:0;background:none;color:var(--azul-osc);font-weight:700;font-size:12.5px;cursor:pointer;padding:0}
 
   .comp-sel{background:var(--tarjeta);border-radius:var(--radio);box-shadow:var(--sombra);padding:16px 18px;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:end;margin-bottom:14px}
@@ -227,6 +235,8 @@
   .est[data-e="Pendiente"]{background:#FFFBD1;color:#6B5A00}
   .est[data-e="Rechazado"]{background:#FDECEC;color:#B33030}
   .aviso{background:#FFF4E5;color:#8A4B00;font-size:12.5px;padding:8px 12px;border-radius:10px;margin-bottom:10px}
+  .sobre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .sobre p{font-size:13.5px;color:#36406A;margin-top:8px}
   .nota{margin-top:14px;font-size:12.5px;color:var(--suave);background:#fff;border-left:4px solid var(--amarillo);padding:10px 14px;border-radius:10px}
 
   /* MODAL */
@@ -251,7 +261,8 @@
   @media (max-width:1050px){
     .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
     .c4,.c5,.c7{grid-column:span 6}.c8{grid-column:span 12}
-    .analisis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .analisis,.analisis.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .analisis.dos{grid-template-columns:1fr}
   }
   @media (max-width:900px){
     .nav-burger{display:flex}
@@ -274,7 +285,9 @@
     .filtros-acc .btn{flex:1;justify-content:center}
     .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
     .c4,.c5,.c6,.c7,.c8{grid-column:span 12}
-    .analisis{grid-template-columns:1fr}
+    .sobre{grid-template-columns:1fr}
+    .analisis,.analisis.dos{grid-template-columns:1fr}
+    .an-cols{grid-template-columns:1fr}
   }
   @media (max-width:480px){
     .wrap{padding:0 16px}
@@ -354,7 +367,7 @@
       <div class="kpi" style="--c:var(--verde-osc)"><div class="v" id="kMuj">0%</div><div class="l">Son mujeres</div></div>
       <div class="kpi" style="--c:var(--azul)"><div class="v" id="kRur">0%</div><div class="l">Viven en zona rural</div></div>
     </div>
-    <div class="nota">Las cifras suman los jóvenes reportados en cada indicador y periodo. Una misma persona puede aparecer en varios indicadores, por eso el total corresponde a <b>atenciones o participaciones</b>, no necesariamente a personas distintas.</div>
+    <div class="nota">Las cifras suman lo que cada secretaría reporta en cada indicador y periodo. Una misma persona puede aparecer en varios indicadores, por eso el total corresponde a <b>atenciones o participaciones</b>, no necesariamente a personas distintas.</div>
   </section>
 
   <!-- PERFIL -->
@@ -367,7 +380,7 @@
       <div class="card c4" style="--c:var(--coral)"><h3>Sexo y género</h3><div class="sub">Hombres, mujeres y personas no binarias</div><div class="lienzo"><canvas id="gSexo"></canvas></div></div>
       <div class="card c4" style="--c:var(--naranja)"><h3>Grupos de edad</h3><div class="sub">Rangos de la Ley 1622 de 2013</div><div class="lienzo"><canvas id="gEdad"></canvas></div></div>
       <div class="card c4" style="--c:var(--verde-osc)"><h3>Zona donde viven</h3><div class="sub">Rural y urbana</div><div class="lienzo"><canvas id="gZona"></canvas></div></div>
-      <div class="card c12" style="--c:var(--azul)"><h3>Enfoque diferencial</h3><div class="sub">Jóvenes con condiciones o pertenencias que requieren atención especial</div><div class="lienzo" style="height:220px"><canvas id="gDif"></canvas></div></div>
+      <div class="card c12" style="--c:var(--azul)"><h3>Enfoque diferencial</h3><div class="sub">Atenciones a jóvenes con condiciones o pertenencias que requieren atención especial. Una persona puede estar en más de una categoría</div><div class="lienzo" style="height:220px"><canvas id="gDif"></canvas></div></div>
     </div>
   </section>
 
@@ -375,9 +388,9 @@
   <section id="tendencias">
     <div class="titulo-sec"><div><span class="eyebrow">¿Cómo cambia?</span><h2>Evolución y responsables<small>Toca una barra para filtrar por ese periodo o secretaría</small></h2></div></div>
     <div class="grid">
-      <div class="card c7 alto" style="--c:var(--azul)"><h3>Jóvenes por periodo</h3><div class="sub">Por sexo y género, en orden de tiempo</div><div class="lienzo"><canvas id="gPeriodo"></canvas></div></div>
-      <div class="card c5 alto" style="--c:var(--coral)"><h3>Jóvenes por secretaría</h3><div class="sub">Total reportado por cada dependencia</div><div class="lienzo"><canvas id="gSecretaria"></canvas></div></div>
-      <div class="card c12 alto" style="--c:var(--naranja)"><h3>Indicadores con más jóvenes</h3><div class="sub">Los 10 indicadores con mayor número reportado · toca uno para verlo en detalle</div><div class="lienzo"><canvas id="gTop"></canvas></div></div>
+      <div class="card c7 alto" style="--c:var(--azul)"><h3>Atenciones por periodo</h3><div class="sub">Por sexo y género, en orden de tiempo</div><div class="lienzo"><canvas id="gPeriodo"></canvas></div></div>
+      <div class="card c5 alto" style="--c:var(--coral)"><h3>Atenciones por secretaría</h3><div class="sub">Total reportado por cada dependencia</div><div class="lienzo"><canvas id="gSecretaria"></canvas></div></div>
+      <div class="card c12 alto" style="--c:var(--naranja)"><h3>Indicadores con más atenciones</h3><div class="sub">Los 10 indicadores con mayor número reportado · toca uno para verlo en detalle</div><div class="lienzo"><canvas id="gTop"></canvas></div></div>
     </div>
   </section>
 
@@ -405,7 +418,7 @@
 
   <!-- ANÁLISIS -->
   <section id="analisis">
-    <div class="titulo-sec"><div><span class="eyebrow">¿Qué dicen las secretarías?</span><h2>Análisis por trimestre<small id="anContador"></small></h2></div></div>
+    <div class="titulo-sec"><div><span class="eyebrow">¿Qué dicen las secretarías?</span><h2>Análisis de los periodos que comparas<small id="anContador"></small></h2></div></div>
     <div class="analisis" id="anLista"></div>
     <div style="text-align:center;margin-top:16px"><button class="btn btn-bl" id="anMas" style="display:none">Ver más análisis</button></div>
     <p class="ia-nota" id="iaNota" style="display:none">✨ Los análisis marcados fueron redactados con apoyo de inteligencia artificial a partir de las cifras y el texto reportados por cada secretaría, y revisados por el Programa de Juventud antes de publicarse.</p>
@@ -421,12 +434,21 @@
       <div class="tabla-scroll"><table id="tabla"><thead></thead><tbody></tbody></table></div>
     </div>
   </section>
+  <!-- SOBRE LOS DATOS -->
+  <section id="sobre">
+    <div class="titulo-sec"><div><span class="eyebrow">Antes de usar los datos</span><h2>¿De dónde salen estas cifras?</h2></div></div>
+    <div class="sobre">
+      <div class="card" style="--c:var(--azul)"><h3>Fuente</h3><p>Reportes trimestrales que las secretarías de la Alcaldía de Zipaquirá entregan al Observatorio de Juventud, consolidados por el Programa de Juventud de la Secretaría de Familia y Desarrollo Social. El tablero se actualiza cuando las secretarías diligencian su reporte.</p></div>
+      <div class="card" style="--c:var(--coral)"><h3>Qué se cuenta</h3><p>Atenciones o participaciones de jóvenes de 14 a 28 años (Ley 1622 de 2013). Una persona puede aparecer en varios indicadores, periodos o categorías del enfoque diferencial, por eso los totales no equivalen a número de personas distintas.</p></div>
+      <div class="card" style="--c:var(--verde-osc)"><h3>Cómo citarlos</h3><p>Observatorio de Juventud de Zipaquirá, Secretaría de Familia y Desarrollo Social, Alcaldía de Zipaquirá (<span id="anioCita">2026</span>). Indicadores de juventud. Consultado el <span id="fechaCita"></span>.</p></div>
+    </div>
+  </section>
 </main>
 
 <footer>
   <div class="franjas"><i></i><i></i><i></i></div>
   <div class="wrap creditos">
-    Realizado por Julieth Andrea Rivera · vr. 5 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
+    Realizado por Julieth Andrea Rivera · vr. 6 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
     <br><button class="pie-adm" id="btnAdm">🔒 Administración</button>
   </div>
 </footer>
@@ -524,7 +546,7 @@ const CAMPOS = [
 ];
 
 let DATOS = [], filtro = {anio:'',periodo:'',secretaria:'',indicador:''}, modo = 'n';
-let orden = {campo:'periodo', dir:1}, anVisibles = 9, graficas = {}, comp = {a:'', b:''};
+let orden = {campo:'periodo', dir:1}, anVisibles = 8, graficas = {}, comp = {a:'', b:''};
 
 /* ================= UTILIDADES ================= */
 const $ = id => document.getElementById(id);
@@ -594,7 +616,7 @@ function pintarFiltros(){
   const partes = Object.keys(filtro).filter(k=>filtro[k]).map(k=>filtro[k]);
   $('contexto').textContent = partes.length ? partes.join(' · ') : 'Todos los indicadores reportados';
 }
-function setFiltro(k,v){ filtro[k]=v; anVisibles=9; pintar(); }
+function setFiltro(k,v){ filtro[k]=v; anVisibles=8; pintar(); }
 
 /* ================= GRÁFICAS ================= */
 Chart.defaults.font.family = "'Poppins', sans-serif";
@@ -635,13 +657,13 @@ const centro = total => ({id:'centro', afterDraw(ch){
   const {ctx, chartArea:a} = ch; if(!a) return; ctx.save();
   const x=(a.left+a.right)/2, y=(a.top+a.bottom)/2;
   ctx.textAlign='center'; ctx.fillStyle=C.azulN; ctx.font="800 20px Poppins"; ctx.fillText(fmt(total), x, y+2);
-  ctx.fillStyle=C.suave; ctx.font="500 11px Poppins"; ctx.fillText('jóvenes', x, y+18); ctx.restore();}});
+  ctx.fillStyle=C.suave; ctx.font="500 11px Poppins"; ctx.fillText('atenciones', x, y+18); ctx.restore();}});
 
 function barras(id, etiquetas, valores, colores, horizontal, alClic){
   const total = valores.reduce((a,b)=>a+b,0);
   const datos = modo==='p' ? valores.map(v=>pct(v,total)) : valores;
   grafica(id, {type:'bar',
-    data:{labels:etiquetas, datasets:[{label:'Jóvenes', data:datos, backgroundColor:colores, borderRadius:10, borderSkipped:false, maxBarThickness:46}]},
+    data:{labels:etiquetas, datasets:[{label:'Atenciones', data:datos, backgroundColor:colores, borderRadius:10, borderSkipped:false, maxBarThickness:46}]},
     options:{indexAxis:horizontal?'y':'x', maintainAspectRatio:false, scales:ejes(horizontal, modo==='p'),
       plugins:{legend:{display:false}, tooltip:tipTexto(modo==='p', total)},
       onClick:(e,el)=>{ if(alClic && el.length) alClic(etiquetas[el[0].index]); },
@@ -659,11 +681,11 @@ function pintarGraficas(rows){
   const etqDif = ['Discapacidad y NEE','Víctimas del conflicto','Población extranjera','Habitante de calle'];
   const datosDif = modo==='p' ? dif.map(v=>pct(v,total)) : dif;
   grafica('gDif', {type:'bar',
-    data:{labels:etqDif, datasets:[{label:'Jóvenes', data:datosDif, backgroundColor:[C.coral,C.naranja,C.azul,C.verde], borderRadius:10, borderSkipped:false, maxBarThickness:34}]},
+    data:{labels:etqDif, datasets:[{label:'Atenciones', data:datosDif, backgroundColor:[C.coral,C.naranja,C.azul,C.verde], borderRadius:10, borderSkipped:false, maxBarThickness:34}]},
     options:{indexAxis:'y', maintainAspectRatio:false, scales:ejes(true, modo==='p'),
       plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>modo==='p'
-        ? ` ${c.raw.toFixed(2)}% del total de jóvenes reportados`
-        : ` ${fmt(c.raw)} jóvenes (${pct(c.raw,total).toFixed(2)}% del total)`}}}}});
+        ? ` ${c.raw.toFixed(2)}% del total de atenciones`
+        : ` ${fmt(c.raw)} atenciones (${pct(c.raw,total).toFixed(2)}% del total)`}}}}});
 
   // Evolución por periodo (apilada por sexo)
   const periodos = unicos(rows,'_p'); const kk={}; rows.forEach(r=>kk[r._p]=r._k);
@@ -749,10 +771,11 @@ function pintarComparar(){
     options:{maintainAspectRatio:false, scales:ejes(false, modo==='p'),
       plugins:{legend:{position:'bottom'}, tooltip:{mode:'index', intersect:false, callbacks:{label:c=>` ${c.dataset.label}: ${modo==='p'?c.raw.toFixed(1)+'%':fmt(c.raw)}`}}}}});
   if (typeof porqueReiniciar === 'function') porqueReiniciar();
+  pintarAnalisis();
 }
 
 /* ================= ¿POR QUÉ CAMBIÓ? (IA EN VIVO) ================= */
-const porqueMemoria = {};
+const porqueMemoria = {}; let porqueCargando = null;
 const porqueClave = () => [comp.a, comp.b, filtro.secretaria, filtro.indicador].join('||');
 function porqueMostrar(r){
   const partes = String(r.texto).split(/(Qué cambió:|Posibles razones:|Para tener en cuenta:)/i).map(s=>s.trim()).filter(Boolean);
@@ -770,14 +793,16 @@ function porqueReiniciar(){
   const valido = comp.a && comp.b && comp.a !== comp.b;
   $('porque').style.display = valido ? '' : 'none';
   if (r) return porqueMostrar(r);
+  if (porqueCargando === porqueClave()) return;   // sigue generando: no borrar el aviso
   $('porqueCuerpo').innerHTML = ''; $('btnPorque').style.display = ''; $('btnPorque').disabled = false;
 }
 $('btnPorque').onclick = () => {
   const clave = porqueClave(), btn = $('btnPorque');
-  btn.disabled = true; btn.style.display = 'none';
+  btn.disabled = true; btn.style.display = 'none'; porqueCargando = clave;
   $('porqueCuerpo').innerHTML = '<div class="porque-cargando"><span class="giro"></span>Leyendo las cifras y los análisis de las secretarías… puede tardar unos segundos.</div>';
   fetch(API_URL, {method:'POST', body: JSON.stringify({accion:'comparar', a:comp.a, b:comp.b, secretaria:filtro.secretaria, indicador:filtro.indicador})})
     .then(r => r.json())
+    .finally(() => { porqueCargando = null; })
     .then(d => {
       if (!d.ok) throw new Error(d.error || 'No se pudo generar el análisis');
       porqueMemoria[clave] = d;
@@ -785,7 +810,8 @@ $('btnPorque').onclick = () => {
     })
     .catch(err => {
       if (clave !== porqueClave()) return;
-      $('porqueCuerpo').innerHTML = `<div class="porque-err">⚠ ${esc(err.message)}</div>`;
+      const m = /failed to fetch|networkerror|load failed/i.test(err.message) ? 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.' : err.message;
+      $('porqueCuerpo').innerHTML = `<div class="porque-err">⚠ ${esc(m)}</div>`;
       btn.style.display = ''; btn.disabled = false; btn.textContent = '↻ Intentar de nuevo';
     });
 };
@@ -793,18 +819,50 @@ $('btnPorque').onclick = () => {
 /* ================= ANÁLISIS ================= */
 const textoAn = r => r.analisis_ia || r.analisis || '';
 const BADGE_IA = '<span class="ia-badge" title="Redactado con apoyo de inteligencia artificial a partir de las cifras y el texto de la secretaría. Revisado por el Programa de Juventud.">✨ Con apoyo de IA</span>';
-function pintarAnalisis(rows){
-  const con = rows.filter(r=>textoAn(r).length>3).sort((a,b)=>b._k-a._k);
-  $('anContador').textContent = con.length ? `${con.length} análisis de los indicadores reportados` : 'Aún no hay análisis para esta selección';
-  $('iaNota').style.display = con.some(r=>r.analisis_ia) ? 'block' : 'none';
-  $('anLista').innerHTML = con.slice(0, anVisibles).map((r,i)=>`
+let ANX = [];  // textos que abre el botón "Leer completo"
+function pintarAnalisis(){
+  const base = filtrar(['anio','periodo']);
+  const pers = [comp.a, comp.b].filter((p,i,arr)=>p && arr.indexOf(p)===i);
+  const grupos = {};
+  base.filter(r=>pers.includes(r._p)).forEach(r => {
+    const k = r.secretaria + '||' + r.indicador;
+    const g = grupos[k] = grupos[k] || {sec:r.secretaria, ind:r.indicador, t:{}, ia:{}, tot:{}};
+    g.tot[r._p] = (g.tot[r._p]||0) + r.total;
+    const t = textoAn(r).trim();
+    if (t.length > 3) {
+      g.t[r._p] = g.t[r._p] || [];
+      if (!g.t[r._p].includes(t)) g.t[r._p].push(t);      // sin repetidos
+      if (r.analisis_ia) g.ia[r._p] = true;
+    }
+  });
+  const lista = Object.values(grupos).filter(g=>pers.some(p=>g.t[p]))
+    .sort((x,y)=>Math.abs((y.tot[comp.b]||0)-(y.tot[comp.a]||0)) - Math.abs((x.tot[comp.b]||0)-(x.tot[comp.a]||0)));
+  $('anLista').classList.toggle('dos', pers.length===2);
+  $('anContador').textContent = !pers.length ? 'Elige los periodos en «Compara dos periodos»'
+    : lista.length ? `${lista.length} indicador${lista.length>1?'es':''} con análisis en ${pers.join(' y ')}`
+    : `Las secretarías no escribieron análisis en ${pers.join(' ni en ')} para esta selección`;
+  $('iaNota').style.display = lista.some(g=>Object.keys(g.ia).length) ? 'block' : 'none';
+  ANX = [];
+  const col = (g,p,clase,letra) => {
+    const txt = (g.t[p]||[]).join('\n\n');
+    let boton = '';
+    if (txt.length > 260) { ANX.push({ind:g.ind, sec:g.sec, per:p, ia:!!g.ia[p], txt}); boton = `<button class="mas" data-x="${ANX.length-1}">Leer completo →</button>`; }
+    return `<div class="an-col"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${clase}">${pers.length===2?letra+' · ':''}${esc(p)}</span>${g.ia[p]?BADGE_IA:''}</div>
+      ${txt ? `<p class="corto">${esc(txt)}</p>${boton}` : '<span class="vacio-an">Sin análisis reportado en este periodo.</span>'}</div>`;
+  };
+  $('anLista').innerHTML = lista.slice(0, anVisibles).map((g,i)=>`
     <article class="an" style="--c:${PALETA[i%4]}">
-      <div class="meta"><span class="pill">${esc(r._p)}</span><span class="pill" style="background:#F1FBE6;color:#3E7A12">${esc(r.secretaria)}</span>${r.analisis_ia?BADGE_IA:''}</div>
-      <h4>${esc(r.indicador)}</h4>
-      <p class="corto">${esc(textoAn(r))}</p>
-      ${textoAn(r).length>320?`<button class="mas" data-i="${DATOS.indexOf(r)}">Leer completo →</button>`:''}
-    </article>`).join('') || '<div class="vacio" style="grid-column:1/-1">Cuando las secretarías escriban su análisis del trimestre, aparecerá aquí.</div>';
-  $('anMas').style.display = con.length > anVisibles ? 'inline-flex' : 'none';
+      <div class="meta"><span class="pill" style="background:#F1FBE6;color:#3E7A12">${esc(g.sec)}</span></div>
+      <h4>${esc(g.ind)}</h4>
+      <div class="an-cols" style="${pers.length===2?'':'grid-template-columns:1fr'}">${col(g,pers[0],'pa','A')}${pers[1]?col(g,pers[1],'pb','B'):''}</div>
+    </article>`).join('') || '<div class="vacio" style="grid-column:1/-1">Cuando las secretarías escriban su análisis de estos periodos, aparecerá aquí.</div>';
+  $('anMas').style.display = lista.length > anVisibles ? 'inline-flex' : 'none';
+}
+function abrirTexto(x){
+  const a = ANX[x];
+  $('mMeta').innerHTML = `<span class="pill">${esc(a.per)}</span><span class="pill" style="background:#F1FBE6;color:#3E7A12">${esc(a.sec)}</span>${a.ia?BADGE_IA:''}`;
+  $('mTitulo').textContent = a.ind; $('mTexto').textContent = a.txt;
+  $('modal').classList.add('on');
 }
 function abrirAnalisis(i){
   const r = DATOS[i];
@@ -836,13 +894,13 @@ function pintarTabla(rows){
 /* ================= PINTAR TODO ================= */
 function pintar(){
   const rows = filtrar();
-  pintarFiltros(); pintarKpis(rows); pintarGraficas(rows); pintarComparar(); pintarAnalisis(rows); pintarTabla(rows);
+  pintarFiltros(); pintarKpis(rows); pintarGraficas(rows); pintarComparar(); pintarTabla(rows);
 }
 
 /* ================= EVENTOS ================= */
 [['fAnio','anio'],['fPeriodo','periodo'],['fSecretaria','secretaria'],['fIndicador','indicador']]
   .forEach(([id,k])=>$(id).addEventListener('change', e=>setFiltro(k, e.target.value)));
-$('btnLimpiar').onclick = () => { filtro={anio:'',periodo:'',secretaria:'',indicador:''}; $('buscar').value=''; anVisibles=9; pintar(); };
+$('btnLimpiar').onclick = () => { filtro={anio:'',periodo:'',secretaria:'',indicador:''}; $('buscar').value=''; anVisibles=8; pintar(); };
 $('activos').onclick = e => { const k=e.target.dataset.k; if(k) setFiltro(k,''); };
 $('btnActualizar').onclick = () => cargar(true);
 $('modo').onclick = e => { const m=e.target.dataset.m; if(!m) return; modo=m;
@@ -855,8 +913,8 @@ $('tabla').onclick = e => {
   if (th) { const k=th.dataset.k; orden = {campo:k, dir: orden.campo===k ? -orden.dir : (['periodo','indicador','secretaria'].includes(k)?1:-1)}; pintarTabla(filtrar()); }
   const b = e.target.closest('.ver-an'); if (b) abrirAnalisis(+b.dataset.i);
 };
-$('anLista').onclick = e => { const b=e.target.closest('.mas'); if(b) abrirAnalisis(+b.dataset.i); };
-$('anMas').onclick = () => { anVisibles += 9; pintarAnalisis(filtrar()); };
+$('anLista').onclick = e => { const b=e.target.closest('.mas'); if(b) abrirTexto(+b.dataset.x); };
+$('anMas').onclick = () => { anVisibles += 8; pintarAnalisis(); };
 $('mCerrar').onclick = () => $('modal').classList.remove('on');
 $('modal').onclick = e => { if(e.target.id==='modal') $('modal').classList.remove('on'); };
 document.addEventListener('keydown', e => { if(e.key==='Escape') $('modal').classList.remove('on'); });
@@ -968,6 +1026,9 @@ $('admGenerarTodo').onclick = async () => {
   } catch (err) { prog.textContent = '⚠ ' + err.message; }
   btn.disabled = false;
 };
+
+$('fechaCita').textContent = new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+$('anioCita').textContent = new Date().getFullYear();
 
 cargar(false);
 setInterval(()=>cargar(false), AUTO_REFRESCO_MIN*60*1000);
