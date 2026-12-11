@@ -167,6 +167,22 @@
   .comp-tabla tr.sep td{background:#F8F9FD;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--suave);text-align:left}
   .sube{color:#3E8A12;font-weight:700}.baja{color:#D04545;font-weight:700}.igual{color:var(--suave)}
   #tabla tbody{user-select:none;-webkit-user-select:none}
+  /* ¿POR QUÉ CAMBIÓ? (IA en vivo) */
+  .porque{margin:0 0 16px;background:linear-gradient(135deg,#0F2A66 0%,#1E4FB8 100%);color:#fff;border-radius:var(--radio);padding:22px;position:relative;overflow:hidden}
+  .porque::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:40px solid rgba(255,255,255,.06);pointer-events:none}
+  .porque-cab{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative;z-index:1}
+  .porque-cab h3{font-size:18px;font-weight:800}
+  .porque-cab h3 small{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.75)}
+  .porque-cuerpo{position:relative;z-index:1}
+  .porque-res{margin-top:16px;display:grid;gap:12px}
+  .porque-res .bloque{background:rgba(255,255,255,.08);border-radius:14px;padding:14px 16px;font-size:14.5px;line-height:1.6}
+  .porque-res .bloque b{display:block;color:var(--amarillo);font-size:12px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+  .porque-pie{margin-top:12px;font-size:11.5px;color:rgba(255,255,255,.65)}
+  .porque-cargando{margin-top:16px;display:flex;gap:12px;align-items:center;font-size:14px;color:rgba(255,255,255,.85)}
+  .giro{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--amarillo);animation:girar .8s linear infinite;flex:none}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  .porque-err{margin-top:14px;background:rgba(244,107,107,.18);border-radius:12px;padding:10px 14px;font-size:13.5px}
+
   /* ANÁLISIS IA (público) */
   .ia-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#FFFBD1;color:#6B5A00;cursor:help}
   .ia-nota{margin-top:14px;font-size:12px;color:var(--suave);text-align:center}
@@ -374,6 +390,13 @@
       <div class="campo"><label for="cB"><b class="bola" style="background:var(--azul)"></b> Periodo B</label><select id="cB"></select></div>
     </div>
     <div class="comp-frase" id="compFrase"></div>
+    <div class="porque" id="porque">
+      <div class="porque-cab">
+        <h3>✨ ¿Por qué cambió?<small>La IA lee las cifras de los dos periodos y los análisis de las secretarías para explicar el cambio</small></h3>
+        <button class="btn btn-am" id="btnPorque">✨ Analizar con IA</button>
+      </div>
+      <div class="porque-cuerpo" id="porqueCuerpo"></div>
+    </div>
     <div class="grid">
       <div class="card c7 comp-card" style="--c:var(--naranja)"><h3>Perfil en cada periodo</h3><div class="sub">Sexo, edad y zona · cambia a porcentaje para comparar proporciones</div><div class="lienzo"><canvas id="gComp"></canvas></div></div>
       <div class="card c5" style="--c:var(--verde-osc);padding-bottom:8px"><h3>Variación entre periodos</h3><div class="sub">Cuánto subió o bajó cada grupo</div><div class="comp-tabla"><table id="tComp"><thead><tr><th>Grupo</th><th class="ca">A</th><th class="cb">B</th><th>Cambio</th></tr></thead><tbody></tbody></table></div></div>
@@ -403,7 +426,7 @@
 <footer>
   <div class="franjas"><i></i><i></i><i></i></div>
   <div class="wrap creditos">
-    Realizado por Julieth Andrea Rivera · vr. 4 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
+    Realizado por Julieth Andrea Rivera · vr. 5 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
     <br><button class="pie-adm" id="btnAdm">🔒 Administración</button>
   </div>
 </footer>
@@ -725,7 +748,47 @@ function pintarComparar(){
     data:{labels:cats.map(c=>c[1]), datasets:[serie(rA,tA,'A · '+comp.a,C.coral), serie(rB,tB,'B · '+comp.b,C.azul)]},
     options:{maintainAspectRatio:false, scales:ejes(false, modo==='p'),
       plugins:{legend:{position:'bottom'}, tooltip:{mode:'index', intersect:false, callbacks:{label:c=>` ${c.dataset.label}: ${modo==='p'?c.raw.toFixed(1)+'%':fmt(c.raw)}`}}}}});
+  if (typeof porqueReiniciar === 'function') porqueReiniciar();
 }
+
+/* ================= ¿POR QUÉ CAMBIÓ? (IA EN VIVO) ================= */
+const porqueMemoria = {};
+const porqueClave = () => [comp.a, comp.b, filtro.secretaria, filtro.indicador].join('||');
+function porqueMostrar(r){
+  const partes = String(r.texto).split(/(Qué cambió:|Posibles razones:|Para tener en cuenta:)/i).map(s=>s.trim()).filter(Boolean);
+  let html = '';
+  for (let i=0;i<partes.length;i++){
+    if (/^(Qué cambió|Posibles razones|Para tener en cuenta):$/i.test(partes[i])) { html += `<div class="bloque"><b>${esc(partes[i].replace(':',''))}</b>${esc(partes[i+1]||'')}</div>`; i++; }
+    else html += `<div class="bloque">${esc(partes[i])}</div>`;
+  }
+  $('porqueCuerpo').innerHTML = `<div class="porque-res">${html}</div>
+    <div class="porque-pie">Interpretación generada con inteligencia artificial a partir de las cifras y los análisis reportados por las secretarías${r.generado?' · '+esc(r.generado):''}. Las razones son posibles explicaciones, no conclusiones oficiales de la Alcaldía.</div>`;
+  $('btnPorque').style.display = 'none';
+}
+function porqueReiniciar(){
+  const r = porqueMemoria[porqueClave()];
+  const valido = comp.a && comp.b && comp.a !== comp.b;
+  $('porque').style.display = valido ? '' : 'none';
+  if (r) return porqueMostrar(r);
+  $('porqueCuerpo').innerHTML = ''; $('btnPorque').style.display = ''; $('btnPorque').disabled = false;
+}
+$('btnPorque').onclick = () => {
+  const clave = porqueClave(), btn = $('btnPorque');
+  btn.disabled = true; btn.style.display = 'none';
+  $('porqueCuerpo').innerHTML = '<div class="porque-cargando"><span class="giro"></span>Leyendo las cifras y los análisis de las secretarías… puede tardar unos segundos.</div>';
+  fetch(API_URL, {method:'POST', body: JSON.stringify({accion:'comparar', a:comp.a, b:comp.b, secretaria:filtro.secretaria, indicador:filtro.indicador})})
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) throw new Error(d.error || 'No se pudo generar el análisis');
+      porqueMemoria[clave] = d;
+      if (clave === porqueClave()) porqueMostrar(d);
+    })
+    .catch(err => {
+      if (clave !== porqueClave()) return;
+      $('porqueCuerpo').innerHTML = `<div class="porque-err">⚠ ${esc(err.message)}</div>`;
+      btn.style.display = ''; btn.disabled = false; btn.textContent = '↻ Intentar de nuevo';
+    });
+};
 
 /* ================= ANÁLISIS ================= */
 const textoAn = r => r.analisis_ia || r.analisis || '';
