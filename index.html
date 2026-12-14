@@ -373,7 +373,7 @@
   <!-- PERFIL -->
   <section id="perfil">
     <div class="titulo-sec">
-      <div><span class="eyebrow">¿Quiénes son?</span><h2>Perfil de las juventudes atendidas<small>Distribución según los filtros que elegiste</small></h2></div>
+      <div><span class="eyebrow">¿Quiénes son?</span><h2>Perfil de las juventudes atendidas<small id="perfilSub">Distribución según los filtros que elegiste</small></h2></div>
       <div class="toggle" id="modo"><button class="on" data-m="n">Número</button><button data-m="p">Porcentaje</button></div>
     </div>
     <div class="grid">
@@ -448,7 +448,7 @@
 <footer>
   <div class="franjas"><i></i><i></i><i></i></div>
   <div class="wrap creditos">
-    Realizado por Julieth Andrea Rivera · vr. 8 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
+    Realizado por Julieth Andrea Rivera · vr. 9 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
     <br><button class="pie-adm" id="btnAdm">🔒 Administración</button>
   </div>
 </footer>
@@ -554,6 +554,11 @@ const fmt = n => Math.round(n).toLocaleString('es-CO');
 const pct = (a,b) => b ? (a*100/b) : 0;
 const suma = (rows,k) => rows.reduce((s,r)=>s+(+r[k]||0),0);
 const unicos = (rows,k) => [...new Set(rows.map(r=>r[k]).filter(Boolean))];
+// Indicadores sensibles (Anexo 2B): las cifras de 1 a 4 se publican como «menos de 5»
+const SENS_RE = /suicid|embaraz|violencia|medidas de protecci|responsabilidad penal|cespa|infractor|transmisi[oó]n sexual|trasmisi[oó]n sexual|sustancias psicoactivas|l[ií]nea p[uú]rpura|establecimiento de derechos/i;
+let PROTEGER = false;   // true cuando la selección contiene solo indicadores sensibles
+const S = v => (PROTEGER && v >= 1 && v <= 4) ? null : v;
+const fmtS = (v, sens) => ((sens || PROTEGER) && v >= 1 && v <= 4) ? '<5' : fmt(v);
 const esc = t => String(t??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function claveTiempo(r){
@@ -575,7 +580,7 @@ function cargar(forzar){
   fetch(API_URL + '?api=1' + (forzar ? '&forzar=1' : '') + '&t=' + Date.now())
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(d => {
-      DATOS = d.filas.map(r => ({...r, _p: etiquetaPeriodo(r), _k: claveTiempo(r)}));
+      DATOS = d.filas.map(r => ({...r, _p: etiquetaPeriodo(r), _k: claveTiempo(r), _sens: SENS_RE.test(r.indicador || '')}));
       $('actualizado').textContent = 'Datos en vivo · actualizado el ' + d.actualizado;
       $('error').style.display = 'none';
       if (!DATOS.length) mostrarError('No se encontraron filas con datos. Revisa que el Google Sheets tenga la columna "Hombres" en los encabezados.');
@@ -631,7 +636,7 @@ Chart.defaults.plugins.tooltip.titleFont = {weight:'700'};
 
 const ejes = (horizontal, porcentaje) => {
   const valor = {grid:{color:C.linea}, border:{display:false}, beginAtZero:true,
-    ticks:{callback:v=>porcentaje? v+'%' : fmt(v)}};
+    ticks:{precision: porcentaje ? undefined : 0, callback:v=>porcentaje? v+'%' : fmt(v)}};
   const cat = {grid:{display:false}, border:{display:false},
     ticks:{autoSkip:false, callback:function(v){const l=this.getLabelForValue(v);return l.length>32?l.slice(0,32)+'…':l;}}};
   return horizontal ? {x:valor, y:cat} : {x:cat, y:valor};
@@ -647,7 +652,7 @@ function grafica(id, config){
 let CENTRO = null;   // total de atenciones filtradas que se muestra en el centro de las donas
 function dona(id, etiquetas, valores, colores){
   const total = valores.reduce((a,b)=>a+b,0);
-  const datos = modo==='p' ? valores.map(v=>pct(v,total)) : valores;
+  const datos = valores.map(v => S(v) === null ? null : (modo==='p' ? pct(v,total) : v));
   grafica(id, {type:'doughnut',
     data:{labels:etiquetas, datasets:[{data:datos, backgroundColor:colores, borderColor:'#fff', borderWidth:3, hoverOffset:8}]},
     options:{maintainAspectRatio:false, cutout:'62%', plugins:{legend:{position:'bottom'},
@@ -662,14 +667,14 @@ const centro = () => ({id:'centro', afterDraw(ch){
     ctx.fillStyle=C.suave; ctx.font="500 11px Poppins";
     ctx.fillText('Usa los filtros', x, y-2); ctx.fillText('para ver el total', x, y+13);
   } else {
-    ctx.fillStyle=C.azulN; ctx.font="800 20px Poppins"; ctx.fillText(fmt(CENTRO), x, y+2);
+    ctx.fillStyle=C.azulN; ctx.font="800 20px Poppins"; ctx.fillText(fmtS(CENTRO), x, y+2);
     ctx.fillStyle=C.suave; ctx.font="500 11px Poppins"; ctx.fillText('atenciones filtradas', x, y+18);
   }
   ctx.restore();}});
 
 function barras(id, etiquetas, valores, colores, horizontal, alClic){
   const total = valores.reduce((a,b)=>a+b,0);
-  const datos = modo==='p' ? valores.map(v=>pct(v,total)) : valores;
+  const datos = valores.map(v => S(v) === null ? null : (modo==='p' ? pct(v,total) : v));
   grafica(id, {type:'bar',
     data:{labels:etiquetas, datasets:[{label:'Atenciones', data:datos, backgroundColor:colores, borderRadius:10, borderSkipped:false, maxBarThickness:46}]},
     options:{indexAxis:horizontal?'y':'x', maintainAspectRatio:false, scales:ejes(horizontal, modo==='p'),
@@ -679,7 +684,7 @@ function barras(id, etiquetas, valores, colores, horizontal, alClic){
 }
 
 // Datos marcados como «Acumulado / stock» no se suman entre trimestres: se toma solo el último periodo de cada indicador.
-const esAcumulado = r => /acumulad|stock/i.test(r.tipo || '');
+const esAcumulado = r => /acumulad|stock|corte|vigente/i.test(r.tipo || '');
 function agregables(rows){
   const ult = {};
   rows.filter(esAcumulado).forEach(r => { const k = r.secretaria+'||'+r.indicador+'||'+(r.programa||''); if (!ult[k] || r._k > ult[k]._k) ult[k] = r; });
@@ -696,7 +701,7 @@ function pintarGraficas(todas){
   // Enfoque diferencial: % sobre el total de jóvenes
   const dif = ['discapacidad','victimas','extranjera','calle'].map(k=>suma(rows,k));
   const etqDif = ['Discapacidad y NEE','Víctimas del conflicto','Población extranjera','Habitante de calle'];
-  const datosDif = modo==='p' ? dif.map(v=>pct(v,total)) : dif;
+  const datosDif = dif.map(v => S(v) === null ? null : (modo==='p' ? pct(v,total) : v));
   grafica('gDif', {type:'bar',
     data:{labels:etqDif, datasets:[{label:'Atenciones', data:datosDif, backgroundColor:[C.coral,C.naranja,C.azul,C.verde], borderRadius:10, borderSkipped:false, maxBarThickness:34}]},
     options:{indexAxis:'y', maintainAspectRatio:false, scales:ejes(true, modo==='p'),
@@ -710,7 +715,7 @@ function pintarGraficas(todas){
   const serie = (k,lab,col) => {
     const vals = periodos.map(p=>suma(todas.filter(r=>r._p===p),k));
     const tot = periodos.map(p=>suma(todas.filter(r=>r._p===p),'total'));
-    return {label:lab, data: modo==='p' ? vals.map((v,i)=>pct(v,tot[i])) : vals, backgroundColor:col, borderRadius:6, borderSkipped:false, maxBarThickness:56};
+    return {label:lab, data: vals.map((v,i) => S(v) === null ? null : (modo==='p' ? pct(v,tot[i]) : v)), backgroundColor:col, borderRadius:6, borderSkipped:false, maxBarThickness:56};
   };
   grafica('gPeriodo', {type:'bar',
     data:{labels:periodos, datasets:[serie('hombres','Hombres',C.azul), serie('mujeres','Mujeres',C.coral), serie('nobinarios','No binarios',C.verde)]},
@@ -739,7 +744,8 @@ function anima(el, valor, sufijo=''){
 function pintarKpis(todas){
   const rows = agregables(todas);
   const total = suma(rows,'total');
-  anima($('kTotal'), total);
+  if (PROTEGER && total >= 1 && total <= 4) { $('kTotal').dataset.v = 0; $('kTotal').textContent = 'menos de 5'; }
+  else anima($('kTotal'), total);
   anima($('kInd'), unicos(rows,'indicador').length);
   anima($('kSec'), unicos(rows,'secretaria').length);
   const sexo = suma(rows,'hombres')+suma(rows,'mujeres')+suma(rows,'nobinarios');
@@ -774,16 +780,19 @@ function pintarComparar(){
   if (pers.length < 2) $('compFrase').innerHTML = 'Para comparar se necesitan al menos dos periodos con datos en la selección actual.';
   else if (comp.a===comp.b) $('compFrase').innerHTML = 'Elige dos periodos diferentes para compararlos.';
   else { const d = tB-tA;
-    $('compFrase').innerHTML = `Entre <b>${esc(comp.a)}</b> y <b>${esc(comp.b)}</b> las atenciones o participaciones de jóvenes pasaron de <b>${fmt(tA)}</b> a <b>${fmt(tB)}</b>: ${d===0?'se mantuvieron iguales':(d>0?'aumentaron':'disminuyeron')+' en <b>'+fmt(Math.abs(d))+'</b>'+(tA?' ('+Math.abs(d*100/tA).toFixed(1)+'%)':'')}.`; }
+    $('compFrase').innerHTML = (PROTEGER && (S(tA) === null || S(tB) === null))
+      ? `Entre <b>${esc(comp.a)}</b> y <b>${esc(comp.b)}</b> las cifras de este indicador son muy pequeñas y se protegen: se muestran como «menos de 5».`
+      : `Entre <b>${esc(comp.a)}</b> y <b>${esc(comp.b)}</b> las atenciones o participaciones de jóvenes pasaron de <b>${fmt(tA)}</b> a <b>${fmt(tB)}</b>: ${d===0?'se mantuvieron iguales':(d>0?'aumentaron':'disminuyeron')+' en <b>'+fmt(Math.abs(d))+'</b>'+(tA?' ('+Math.abs(d*100/tA).toFixed(1)+'%)':'')}.`; }
 
   $('tComp').tBodies[0].innerHTML = GRUPOS_COMP.map(([g,campos])=>
     (g!=='Población'?`<tr class="sep"><td colspan="4">${g}</td></tr>`:'') +
     campos.map(([c,l])=>{ const a=suma(rA,c), b=suma(rB,c);
-      return `<tr><td style="text-align:left;${c==='total'?'font-weight:800':''}">${l}</td><td>${fmt(a)}</td><td>${fmt(b)}</td><td>${cambio(a,b)}</td></tr>`;}).join('')).join('');
+      const oculto = S(a) === null || S(b) === null;
+      return `<tr><td style="text-align:left;${c==='total'?'font-weight:800':''}">${l}</td><td>${fmtS(a)}</td><td>${fmtS(b)}</td><td>${oculto ? '<span class="igual">protegido</span>' : cambio(a,b)}</td></tr>`;}).join('')).join('');
 
   const cats = [['hombres','Hombres'],['mujeres','Mujeres'],['nobinarios','No bin.'],['e14_17','14–17'],['e18_20','18–20'],['e21_24','21–24'],['e25_28','25–28'],['rural','Rural'],['urbana','Urbana']];
   const serie = (rows,tot,lab,col) => ({label:lab, backgroundColor:col, borderRadius:8, borderSkipped:false, maxBarThickness:28,
-    data: cats.map(([c])=>{ const v=suma(rows,c); return modo==='p' ? pct(v,tot) : v; })});
+    data: cats.map(([c])=>{ const v=suma(rows,c); return S(v) === null ? null : (modo==='p' ? pct(v,tot) : v); })});
   grafica('gComp', {type:'bar',
     data:{labels:cats.map(c=>c[1]), datasets:[serie(rA,tA,'A · '+comp.a,C.coral), serie(rB,tB,'B · '+comp.b,C.azul)]},
     options:{maintainAspectRatio:false, scales:ejes(false, modo==='p'),
@@ -906,13 +915,15 @@ function pintarTabla(rows){
   $('tabla').tBodies[0].innerHTML = t.length ? t.map(r=>'<tr>'+CAMPOS.map(([k])=>{
       if (k==='periodo') return `<td><span class="pill">${esc(r._p)}</span></td>`;
       if (k==='indicador'||k==='secretaria') return `<td>${esc(r[k])}</td>`;
-      return `<td class="${k==='total'?'t-total':''}">${fmt(r[k])}</td>`;
+      return `<td class="${k==='total'?'t-total':''}">${fmtS(r[k], r._sens)}</td>`;
     }).join('') + `<td>${textoAn(r)?`<button class="ver-an" data-i="${DATOS.indexOf(r)}">Ver</button>`:'—'}</td></tr>`).join('')
     : `<tr><td colspan="${CAMPOS.length+1}" class="vacio">No hay datos con estos filtros.</td></tr>`;
 }
 /* ================= PINTAR TODO ================= */
 function pintar(){
   const rows = filtrar();
+  PROTEGER = rows.length > 0 && rows.every(r => r._sens);
+  $('perfilSub').textContent = PROTEGER ? '🔒 Indicador sensible: las cifras de 1 a 4 se ocultan («menos de 5») para proteger la identidad de las personas.' : 'Distribución según los filtros que elegiste';
   pintarFiltros(); pintarKpis(rows); pintarGraficas(rows); pintarComparar(); pintarTabla(rows);
 }
 
