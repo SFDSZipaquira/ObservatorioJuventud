@@ -448,7 +448,7 @@
 <footer>
   <div class="franjas"><i></i><i></i><i></i></div>
   <div class="wrap creditos">
-    Realizado por Julieth Andrea Rivera · vr. 7 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
+    Realizado por Julieth Andrea Rivera · vr. 8 · Secretaría de Familia y Desarrollo Social · Programa de Juventud Parche Zipa · Alcaldía de Zipaquirá · 2026
     <br><button class="pie-adm" id="btnAdm">🔒 Administración</button>
   </div>
 </footer>
@@ -678,7 +678,15 @@ function barras(id, etiquetas, valores, colores, horizontal, alClic){
       onHover:(e,el)=>{ e.native.target.style.cursor = (alClic&&el.length)?'pointer':'default'; }}});
 }
 
-function pintarGraficas(rows){
+// Datos marcados como «Acumulado / stock» no se suman entre trimestres: se toma solo el último periodo de cada indicador.
+const esAcumulado = r => /acumulad|stock/i.test(r.tipo || '');
+function agregables(rows){
+  const ult = {};
+  rows.filter(esAcumulado).forEach(r => { const k = r.secretaria+'||'+r.indicador+'||'+(r.programa||''); if (!ult[k] || r._k > ult[k]._k) ult[k] = r; });
+  return rows.filter(r => !esAcumulado(r) || ult[r.secretaria+'||'+r.indicador+'||'+(r.programa||'')] === r);
+}
+function pintarGraficas(todas){
+  const rows = agregables(todas);
   const total = suma(rows,'total');
   CENTRO = Object.values(filtro).some(Boolean) ? total : null;
   dona('gSexo', ['Hombres','Mujeres','No binarios'], ['hombres','mujeres','nobinarios'].map(k=>suma(rows,k)), [C.azul, C.coral, C.verde]);
@@ -697,11 +705,11 @@ function pintarGraficas(rows){
         : ` ${fmt(c.raw)} atenciones (${pct(c.raw,total).toFixed(2)}% del total)`}}}}});
 
   // Evolución por periodo (apilada por sexo)
-  const periodos = unicos(rows,'_p'); const kk={}; rows.forEach(r=>kk[r._p]=r._k);
+  const periodos = unicos(todas,'_p'); const kk={}; todas.forEach(r=>kk[r._p]=r._k);
   periodos.sort((a,b)=>kk[a]-kk[b]);
   const serie = (k,lab,col) => {
-    const vals = periodos.map(p=>suma(rows.filter(r=>r._p===p),k));
-    const tot = periodos.map(p=>suma(rows.filter(r=>r._p===p),'total'));
+    const vals = periodos.map(p=>suma(todas.filter(r=>r._p===p),k));
+    const tot = periodos.map(p=>suma(todas.filter(r=>r._p===p),'total'));
     return {label:lab, data: modo==='p' ? vals.map((v,i)=>pct(v,tot[i])) : vals, backgroundColor:col, borderRadius:6, borderSkipped:false, maxBarThickness:56};
   };
   grafica('gPeriodo', {type:'bar',
@@ -728,7 +736,8 @@ function anima(el, valor, sufijo=''){
     el.textContent = (sufijo==='%'? v.toFixed(1) : fmt(v)) + sufijo; if(p<1) requestAnimationFrame(paso); };
   requestAnimationFrame(paso);
 }
-function pintarKpis(rows){
+function pintarKpis(todas){
+  const rows = agregables(todas);
   const total = suma(rows,'total');
   anima($('kTotal'), total);
   anima($('kInd'), unicos(rows,'indicador').length);
